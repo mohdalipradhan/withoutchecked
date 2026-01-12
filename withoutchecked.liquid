@@ -1,0 +1,452 @@
+{{ 'get-more-for-less.css' | asset_url | stylesheet_tag }}
+
+{% assign currency_symbol = cart.currency.symbol | default: shop.money_format | remove: '{{amount}}' | remove: '{{amount_no_decimals}}' | remove: '{{amount_with_comma_separator}}' | remove: '{{amount_no_decimals_with_comma_separator}}' | remove: '{{amount_with_apostrophe_separator}}' | strip %}
+{% if currency_symbol == blank %}
+  {% assign currency_symbol = '$' %}
+{% endif %}
+
+<div class="get-more-for-less-section" data-currency="{{ currency_symbol }}">
+  <div class="get-more-container">
+    <h2 class="section-title">{{ section.settings.section_title }}</h2>
+    
+    <div class="products-list">
+      {% for i in (1..3) %}
+        {% assign product_key = 'product_' | append: i %}
+        {% assign strike_key = 'strike_price_' | append: i %}
+        {% assign product = section.settings[product_key] %}
+        {% assign strike_price = section.settings[strike_key] %}
+        
+        {% if product != blank %}
+          {% comment %} Convert price from cents to decimal (Shopify stores prices in cents) {% endcomment %}
+          {% assign price_in_cents = product.price %}
+          {% assign price_decimal = price_in_cents | divided_by: 100.0 %}
+          
+          <div class="product-item" data-index="{{ i }}">
+            <label class="product-checkbox-label">
+              <input 
+                type="checkbox" 
+                class="product-checkbox" 
+                data-price="{{ price_decimal }}"
+                data-strike-price="{{ strike_price }}"
+                data-product-id="{{ product.id }}"
+                data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+              >
+              <span class="custom-checkbox"></span>
+            </label>
+            
+            <div class="product-image">
+              {% if product.featured_image != blank %}
+                <img 
+                  src="{{ product.featured_image | image_url: width: 80 }}" 
+                  alt="{{ product.title | escape }}"
+                  width="80"
+                  height="80"
+                  loading="lazy"
+                >
+              {% else %}
+                {{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}
+              {% endif %}
+            </div>
+            
+            <div class="product-info">
+              <h3 class="product-title">{{ product.title | upcase }}</h3>
+            </div>
+            
+            <div class="product-pricing">
+              {% if strike_price != blank and strike_price > 0 %}
+                <span class="strike-price">{{ currency_symbol }}{{ strike_price }}</span>
+              {% endif %}
+              <span class="current-price">{{ product.price | money }}</span>
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    
+    <div class="action-area">
+      <div class="save-badge" style="display: none;">
+        Save <span class="save-percentage">0</span>%
+      </div>
+      <button class="add-selected-btn" disabled>
+        {{ section.settings.button_text }} +<span class="currency-symbol">{{ currency_symbol }}</span><span class="total-price">0.00</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .get-more-for-less-section {
+    padding: 20px;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .get-more-container {
+    background: linear-gradient(to bottom, #ffffff 0%, #f0f7e6 100%);
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+
+  .section-title {
+    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 24px;
+    color: #1a1a1a;
+  }
+
+  .products-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .product-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+
+  .product-item:last-child {
+    border-bottom: none;
+  }
+
+  .product-checkbox-label {
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+  }
+
+  .product-checkbox {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+  }
+
+  .custom-checkbox {
+    height: 22px;
+    width: 22px;
+    background-color: #fff;
+    border: 2px solid #d1d5db;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+  }
+
+  .product-checkbox:checked ~ .custom-checkbox {
+    background-color: #4a7c59;
+    border-color: #4a7c59;
+  }
+
+  .product-checkbox:checked ~ .custom-checkbox::after {
+    content: '';
+    width: 6px;
+    height: 10px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    margin-bottom: 2px;
+  }
+
+  .product-checkbox:hover ~ .custom-checkbox {
+    border-color: #4a7c59;
+  }
+
+  .product-image {
+    width: 70px;
+    height: 70px;
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #f5f5f5;
+  }
+
+  .product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .product-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .product-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1a1a1a;
+    line-height: 1.4;
+    margin: 0;
+    letter-spacing: 0.5px;
+  }
+
+  .product-pricing {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+
+  .strike-price {
+    font-size: 13px;
+    color: #9ca3af;
+    text-decoration: line-through;
+  }
+
+  .current-price {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1a1a1a;
+  }
+
+  .action-area {
+    margin-top: 20px;
+    position: relative;
+  }
+
+  .save-badge {
+    position: absolute;
+    top: -10px;
+    left: 16px;
+    background-color: #4a7c59;
+    color: white;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 4px;
+    z-index: 1;
+  }
+
+  .add-selected-btn {
+    width: 100%;
+    padding: 16px 24px;
+    background-color: #ffffff;
+    border: 2px solid #1a1a1a;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #1a1a1a;
+  }
+
+  .add-selected-btn:hover:not(:disabled) {
+    background-color: #1a1a1a;
+    color: #ffffff;
+  }
+
+  .add-selected-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .placeholder-svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (max-width: 480px) {
+    .get-more-container {
+      padding: 16px;
+    }
+
+    .product-title {
+      font-size: 11px;
+    }
+
+    .product-image {
+      width: 60px;
+      height: 60px;
+    }
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const section = document.querySelector('.get-more-for-less-section');
+    const checkboxes = section.querySelectorAll('.product-checkbox');
+    const totalPriceEl = section.querySelector('.total-price');
+    const savePercentageEl = section.querySelector('.save-percentage');
+    const saveBadge = section.querySelector('.save-badge');
+    const addButton = section.querySelector('.add-selected-btn');
+    const currencySymbol = section.dataset.currency || '$';
+
+    // Function to format number with comma as decimal separator
+    function formatPrice(number) {
+      const formatted = number.toFixed(2);
+      return formatted.replace('.', ',');
+    }
+
+    function updateTotals() {
+      let totalPrice = 0;
+      let totalStrikePrice = 0;
+      let selectedCount = 0;
+
+      checkboxes.forEach(checkbox => {
+        if (checkbox.checked) {
+          selectedCount++;
+          const price = parseFloat(checkbox.dataset.price) || 0;
+          const strikePrice = parseFloat(checkbox.dataset.strikePrice) || price;
+          
+          totalPrice += price;
+          totalStrikePrice += strikePrice;
+        }
+      });
+
+      // Update total price display with proper formatting
+      totalPriceEl.textContent = formatPrice(totalPrice);
+
+      // Update save percentage
+      if (selectedCount > 0 && totalStrikePrice > 0) {
+        const savings = ((totalStrikePrice - totalPrice) / totalStrikePrice) * 100;
+        const roundedSavings = Math.round(savings);
+        
+        if (roundedSavings > 0) {
+          savePercentageEl.textContent = roundedSavings;
+          saveBadge.style.display = 'block';
+        } else {
+          saveBadge.style.display = 'none';
+        }
+      } else {
+        saveBadge.style.display = 'none';
+      }
+
+      // Enable/disable button
+      addButton.disabled = selectedCount === 0;
+    }
+
+    // Add event listeners to checkboxes
+    checkboxes.forEach(checkbox => {
+      checkbox.addEventListener('change', updateTotals);
+    });
+
+    // Handle add to cart button click
+    addButton.addEventListener('click', function() {
+      const selectedProducts = [];
+      
+      checkboxes.forEach(checkbox => {
+        if (checkbox.checked) {
+          selectedProducts.push({
+            id: checkbox.dataset.variantId,
+            quantity: 1
+          });
+        }
+      });
+
+      if (selectedProducts.length === 0) return;
+
+      // Add items to cart using Shopify AJAX API
+      const items = selectedProducts.map(product => ({
+        id: parseInt(product.id),
+        quantity: product.quantity
+      }));
+
+      fetch('/cart/add.js', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ items: items })
+      })
+      .then(response => response.json())
+      .then(data => {
+        // Redirect to cart or show success message
+        window.location.href = '/cart';
+      })
+      .catch(error => {
+        console.error('Error adding to cart:', error);
+        alert('Error adding products to cart. Please try again.');
+      });
+    });
+
+    // Initialize totals
+    updateTotals();
+  });
+</script>
+
+{% schema %}
+{
+  "name": "Get More For Less",
+  "tag": "section",
+  "class": "get-more-for-less",
+  "settings": [
+    {
+      "type": "text",
+      "id": "section_title",
+      "label": "Section Title",
+      "default": "GET MORE FOR LESS"
+    },
+    {
+      "type": "header",
+      "content": "Product 1"
+    },
+    {
+      "type": "product",
+      "id": "product_1",
+      "label": "Select Product 1"
+    },
+    {
+      "type": "number",
+      "id": "strike_price_1",
+      "label": "Strike Price for Product 1",
+      "info": "Enter the original price to show as strikethrough (e.g., 88)"
+    },
+    {
+      "type": "header",
+      "content": "Product 2"
+    },
+    {
+      "type": "product",
+      "id": "product_2",
+      "label": "Select Product 2"
+    },
+    {
+      "type": "number",
+      "id": "strike_price_2",
+      "label": "Strike Price for Product 2",
+      "info": "Enter the original price to show as strikethrough (e.g., 88)"
+    },
+    {
+      "type": "header",
+      "content": "Product 3"
+    },
+    {
+      "type": "product",
+      "id": "product_3",
+      "label": "Select Product 3"
+    },
+    {
+      "type": "number",
+      "id": "strike_price_3",
+      "label": "Strike Price for Product 3",
+      "info": "Enter the original price to show as strikethrough (e.g., 88)"
+    },
+    {
+      "type": "header",
+      "content": "Button Settings"
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button Text",
+      "default": "GET IT FOR"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Get More For Less"
+    }
+  ]
+}
+{% endschema %}
